@@ -356,8 +356,51 @@
   }
   .bulk-btn:hover{transform:scale(1.04);}
   .bulk-btn.ghost{background:none;border:1px solid rgba(255,255,255,.2);color:var(--text-primary);animation:none;}
+  .bulk-btn.danger{background:none;border:1px solid rgba(226,119,122,.55);color:#e2777a;animation:none;}
+  .bulk-btn.danger:hover{background:rgba(226,119,122,.12);}
   .bulk-cancel{margin-left:auto;background:none;border:none;color:#9a8f93;cursor:pointer;font-size:1.1rem;line-height:1;}
   @media (prefers-reduced-motion: reduce){ .bulk-btn{ animation:none; } }
+
+  /* --- Eliminar un lead: ícono discreto en la tarjeta, botón en el modal de
+     detalle, y un modal de confirmación propio (nunca el confirm() nativo
+     del navegador) para no borrar nada por accidente. --- */
+  .kanban-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .delete-lead-btn{
+    background:none;border:none;padding:2px;display:flex;color:#776d79;cursor:pointer;flex-shrink:0;
+    transition:color .15s ease,transform .15s ease;
+  }
+  .delete-lead-btn svg{width:16px;height:16px;}
+  .delete-lead-btn:hover{color:#e2777a;transform:scale(1.12);}
+  .lead-modal-delete-row{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);text-align:right;}
+  .lead-modal-delete-btn{
+    background:none;border:none;color:#9a8f93;font-family:var(--font-bitacora);font-size:.8rem;
+    text-decoration:underline;cursor:pointer;padding:0;
+  }
+  .lead-modal-delete-btn:hover{color:#e2777a;}
+
+  .confirm-modal{
+    position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:rgba(10,5,18,.78);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .2s ease;
+  }
+  .confirm-modal.is-open{opacity:1;pointer-events:auto;}
+  .confirm-modal-card{
+    width:min(380px,92vw);background:var(--surface-card);border:1px solid rgba(226,119,122,.35);
+    border-radius:var(--radius-card);box-shadow:0 40px 90px rgba(0,0,0,.55),var(--shadow-tile);
+    padding:26px 24px;transform:scale(.93);transition:transform .2s ease;
+  }
+  .confirm-modal.is-open .confirm-modal-card{transform:scale(1);}
+  .confirm-modal-text{font-family:var(--font-bitacora);font-size:14.5px;line-height:1.6;color:#e4dadd;margin:0 0 22px;}
+  .confirm-modal-actions{display:flex;justify-content:flex-end;gap:10px;}
+  .confirm-btn-cancel{
+    background:none;border:1px solid rgba(255,255,255,.2);color:var(--text-primary);
+    font-family:var(--font-bitacora);font-size:13px;padding:9px 16px;border-radius:var(--radius-pill);cursor:pointer;
+  }
+  .confirm-btn-danger{
+    background:#e2777a;border:none;color:#1a0e12;font-family:var(--font-bitacora);font-weight:700;font-size:13px;
+    padding:9px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:transform .15s ease;
+  }
+  .confirm-btn-danger:hover{transform:scale(1.04);}
 
   /* micro-movimiento en botones: quietos en reposo, un leve gesto al hover */
   #verTodosBtn{transition:transform .2s ease;}
@@ -559,6 +602,7 @@
             <select id="bulkEtapaSelect"></select>
             <button class="bulk-btn" id="bulkApplyBtn" type="button">Aplicar etapa</button>
             <button class="bulk-btn ghost" id="bulkExportBtn" type="button">Exportar selección</button>
+            <button class="bulk-btn danger" id="bulkDeleteBtn" type="button">Eliminar selección</button>
             <button class="bulk-cancel" id="bulkCancelBtn" type="button" title="Cancelar selección">✕</button>
           </div>
         </section>
@@ -585,6 +629,19 @@
           <button type="button" class="icon-btn" id="leadModalNotasGuardar" style="padding:9px 16px;">Guardar nota</button>
           <span class="lead-modal-notas-saved" id="leadModalNotasSaved">Guardada ✓</span>
         </div>
+      </div>
+      <div class="lead-modal-delete-row">
+        <button type="button" class="lead-modal-delete-btn" id="leadModalDeleteBtn">Eliminar este lead</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="confirm-modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-hidden="true">
+    <div class="confirm-modal-card">
+      <p class="confirm-modal-text" id="confirmModalText"></p>
+      <div class="confirm-modal-actions">
+        <button type="button" class="confirm-btn-cancel" id="confirmModalCancel">Cancelar</button>
+        <button type="button" class="confirm-btn-danger" id="confirmModalOk">Sí, eliminar</button>
       </div>
     </div>
   </div>
@@ -843,7 +900,12 @@ function crearTarjeta(lead) {
         ${ETAPAS.map((e) => `<option value="${e}" ${e === lead.etapa ? 'selected' : ''}>${e}</option>`).join('')}
       </select>
     </div>
-    <button class="detalle-toggle" data-row="${lead.rowIndex}">ver respuestas</button>
+    <div class="kanban-card-foot">
+      <button class="detalle-toggle" data-row="${lead.rowIndex}">ver respuestas</button>
+      <button class="delete-lead-btn" data-row="${lead.rowIndex}" type="button" title="Eliminar lead" aria-label="Eliminar lead">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button>
+    </div>
   `;
 
   card.addEventListener('dragstart', (e) => {
@@ -1013,6 +1075,56 @@ async function guardarNotaInterna() {
   }
 }
 
+// Modal de confirmación propio (nunca confirm() nativo) -- se usa antes de
+// cualquier borrado, uno a la vez o en lote. Devuelve una Promise<boolean>.
+function pedirConfirmacion(mensaje) {
+  return new Promise((resolve) => {
+    const modal = $('#confirmModal');
+    const okBtn = $('#confirmModalOk');
+    const cancelBtn = $('#confirmModalCancel');
+    $('#confirmModalText').textContent = mensaje;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+
+    function cerrar(resultado) {
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      modal.removeEventListener('click', onOverlay);
+      resolve(resultado);
+    }
+    function onOk() { cerrar(true); }
+    function onCancel() { cerrar(false); }
+    function onOverlay(e) { if (e.target === modal) cerrar(false); }
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    modal.addEventListener('click', onOverlay);
+  });
+}
+
+// Elimina un solo lead (botón de la tarjeta o del modal de detalle). Tras
+// confirmar, recarga todo desde el Sheet -- no solo lo quita de la lista en
+// memoria -- para que los rowIndex de los leads restantes queden correctos
+// (al borrar una fila, el Sheet recorre hacia arriba todo lo que estaba
+// debajo).
+async function eliminarLead(rowIndex) {
+  const lead = LEADS.find((l) => l.rowIndex === rowIndex);
+  const nombre = lead && lead.nombre ? lead.nombre : 'este lead';
+  const ok = await pedirConfirmacion(
+    `¿Seguro que quieres eliminar a ${nombre}? Se borra el registro del Google Sheet y no se puede deshacer.`
+  );
+  if (!ok) return;
+  try {
+    await llamar('delete-leads', { rowIndexes: [rowIndex] });
+    selected.delete(rowIndex);
+    await recargar();
+  } catch (err) {
+    alert('No se pudo eliminar: ' + (err.error || 'error desconocido'));
+  }
+}
+
 function syncSelectAll() {
   const idsFiltrados = filtrarLeads().map((l) => l.rowIndex);
   $('#selectAll').checked = idsFiltrados.length > 0 && idsFiltrados.every((id) => selected.has(id));
@@ -1081,6 +1193,28 @@ $('#selectAll').addEventListener('change', (e) => {
 });
 
 $('#bulkCancelBtn').addEventListener('click', () => { selected.clear(); renderLeadsView(); });
+
+$('#bulkDeleteBtn').addEventListener('click', async () => {
+  if (!selected.size) return;
+  const n = selected.size;
+  const ok = await pedirConfirmacion(
+    `¿Seguro que quieres eliminar ${n} lead${n === 1 ? '' : 's'}? Se borran los registros del Google Sheet y no se puede deshacer.`
+  );
+  if (!ok) return;
+  const ids = Array.from(selected);
+  const btn = $('#bulkDeleteBtn');
+  const original = btn.textContent;
+  btn.textContent = 'Eliminando…'; btn.disabled = true;
+  try {
+    await llamar('delete-leads', { rowIndexes: ids });
+    selected.clear();
+    await recargar();
+  } catch (err) {
+    alert('No se pudo eliminar la selección: ' + (err.error || 'error desconocido'));
+  } finally {
+    btn.textContent = original; btn.disabled = false;
+  }
+});
 
 $('#bulkApplyBtn').addEventListener('click', async () => {
   const nuevaEtapa = $('#bulkEtapaSelect').value;
@@ -1162,11 +1296,21 @@ document.addEventListener('click', async (e) => {
   }
   if (e.target.matches('.detalle-toggle')) {
     abrirDetalleLead(Number(e.target.dataset.row));
+    return;
+  }
+  const deleteBtn = e.target.closest('.delete-lead-btn');
+  if (deleteBtn) {
+    await eliminarLead(Number(deleteBtn.dataset.row));
   }
 });
 
 $('#leadModalClose').addEventListener('click', cerrarDetalleLead);
 $('#leadModalNotasGuardar').addEventListener('click', guardarNotaInterna);
+$('#leadModalDeleteBtn').addEventListener('click', async () => {
+  const rowIndex = Number($('#leadModalNotasGuardar').dataset.row);
+  cerrarDetalleLead();
+  await eliminarLead(rowIndex);
+});
 $('#leadModal').addEventListener('click', (e) => { if (e.target.id === 'leadModal') cerrarDetalleLead(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarDetalleLead(); });
 

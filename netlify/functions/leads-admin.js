@@ -63,6 +63,9 @@ exports.handler = async (event) => {
     if (body.action === 'update-notas') {
       return await actualizarNotaInterna(body);
     }
+    if (body.action === 'delete-leads') {
+      return await eliminarLeads(body);
+    }
     return await listarLeads();
   } catch (err) {
     console.error('[leads-admin] Error:', err);
@@ -243,6 +246,70 @@ async function actualizarNotaInterna(body) {
   }
 
   return json(200, { ok: true });
+}
+
+// ---------------------------------------------------------------------------
+// Eliminar uno o varios leads -- borra la fila completa del Sheet (no solo
+// vacía las celdas), para que pruebas o registros que no se quieren ya no
+// aparezcan ni cuenten en el embudo. Acepta un solo rowIndex o un arreglo
+// rowIndexes (borrado en lote desde la barra de selección). Se eliminan de
+// la fila más alta a la más baja dentro del mismo batchUpdate: así, cuando
+// Sheets recorre las filas de abajo hacia arriba al borrar, los índices de
+// las filas que todavía faltan por borrar no se mueven de lugar.
+// ---------------------------------------------------------------------------
+
+async function eliminarLeads(body) {
+  const crudo = Array.isArray(body.rowIndexes) ? body.rowIndexes : [body.rowIndex];
+  const rowIndexes = [...new Set(crudo.map(Number))]
+    .filter((n) => Number.isInteger(n) && n >= 2)
+    .sort((a, b) => b - a);
+
+  if (!rowIndexes.length) {
+    return json(400, { error: 'Datos inválidos para eliminar.' });
+  }
+
+  const { sheetId, accessToken } = await getSheetAccess();
+  const tabId = await getTabId(sheetId, accessToken);
+
+  const requests = rowIndexes.map((rowIndex) => ({
+    deleteDimension: {
+      range: { sheetId: tabId, dimension: 'ROWS', startIndex: rowIndex - 1, endIndex: rowIndex },
+    },
+  }));
+
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}:batchUpdate`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ requests }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Sheets API respondió ${res.status}: ${await res.text()}`);
+  }
+
+  return json(200, { ok: true, eliminados: rowIndexes.length });
+}
+
+// Resuelve el sheetId interno (gid) de la pestaña "Leads" -- distinto del
+// GOOGLE_SHEET_ID_LEADS, que identifica el archivo completo. Se necesita
+// para borrar filas con batchUpdate (deleteDimension pide el gid, no el ID
+// del archivo).
+async function getTabId(sheetId, accessToken) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}?fields=sheets.properties`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!res.ok) {
+    throw new Error(`Sheets API respondió ${res.status}: ${await res.text()}`);
+  }
+  const data = await res.json();
+  const sheet = (data.sheets || []).find((s) => s.properties && s.properties.title === SHEET_TAB);
+  if (!sheet) {
+    throw new Error(`No se encontró la pestaña "${SHEET_TAB}" en el Sheet.`);
+  }
+  return sheet.properties.sheetId;
 }
 
 // ---------------------------------------------------------------------------
