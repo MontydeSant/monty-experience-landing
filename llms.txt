@@ -1,10 +1,10 @@
 # Monty Experience
 
-> Fotografía y personal branding para actores con experiencia en Ciudad de México. Tres experiencias a la medida (Classic, Elite y Fénix). METASTAR es un programa de asesoría aparte, disponible para quien se gradúa de Elite o Fénix. Blog con precios, tiempos y guías para actores.
+> Fotografía y personal branding para actores con experiencia en Ciudad de México. Tres experiencias a la medida (Classic, Elite y Fénix). METASTAR es un sistema de asesoría aparte, que se contrata por separado para después de cualquiera de las tres experiencias. Blog con precios, tiempos y guías para actores.
 
 ## Sobre Monty
 - [https://montyexperience.com/#sobre-mi](https://montyexperience.com/#sobre-mi): Quién es Monty, especialidad (books de actores) y ciudad donde trabaja.
-- [https://montyexperience.com/#paquetes](https://montyexperience.com/#paquetes): Las tres experiencias, qué incluye cada una y el rango de precios ($6,200 a $14,000 MXN).
+- [https://montyexperience.com/#paquetes](https://montyexperience.com/#paquetes): Las tres experiencias, qué incluye cada una y el rango de precios ($6,600 a $15,000 MXN).
 - [https://montyexperience.com/#faq](https://montyexperience.com/#faq): Preguntas frecuentes sobre sesión, entrega y asesoría.
 
 ## Blog
